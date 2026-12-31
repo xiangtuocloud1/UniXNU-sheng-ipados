@@ -264,6 +264,7 @@ jobs:
           # Homebrew rustup is keg-only and does not populate ~/.cargo/bin shims.
           # Create rustup proxy links there and expose llvm-objcopy on PATH for
           # the NativeMetal host checks without putting brew llvm's clang on PATH.
+          mkdir -p "$HOME/.cargo/bin"
           for name in cargo rustc rustdoc; do
             ln -sf "$HOME/homebrew/opt/rustup/bin/rustup" "$HOME/.cargo/bin/$name"
           done
