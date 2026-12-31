@@ -212,6 +212,21 @@ jobs:
           DEVELOPER_DIR="$XCODE_DEV" xcodebuild -version
           DEVELOPER_DIR="$XCODE_DEV" xcrun --sdk iphoneos --show-sdk-version
 
+      - name: bootstrap Homebrew (user prefix)
+        run: |
+          set -euo pipefail
+          if ! command -v brew >/dev/null 2>&1; then
+            if [ ! -x "$HOME/homebrew/bin/brew" ]; then
+              git clone --depth=1 https://github.com/Homebrew/brew "$HOME/homebrew"
+            fi
+            eval "$("$HOME/homebrew/bin/brew" shellenv)"
+            echo "$HOME/homebrew/bin" >> "$GITHUB_PATH"
+            echo "$HOME/homebrew/sbin" >> "$GITHUB_PATH"
+            echo "HOMEBREW_NO_ANALYTICS=1" >> "$GITHUB_ENV"
+            echo "HOMEBREW_NO_INSTALL_CLEANUP=1" >> "$GITHUB_ENV"
+          fi
+          brew --version
+
       - name: tools
         run: |
           brew install dtc llvm lld cmake mtools ninja bison pkgconf rustup blacktop/tap/ipsw unifdef zstd openssl@3 glslang
