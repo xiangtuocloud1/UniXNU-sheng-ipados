@@ -6,23 +6,20 @@ permissions:
 jobs:
   probe:
     runs-on: offstage-macos
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Test user-prefix Homebrew
         run: |
           set +e
-          time git clone --depth=1 --branch stable https://github.com/Homebrew/brew "$HOME/homebrew" 2>&1 | tail -5
-          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ANALYTICS=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+          rm -rf "$HOME/homebrew"
+          time git clone --depth=1 https://github.com/Homebrew/brew "$HOME/homebrew" 2>&1 | tail -4
+          ls "$HOME/homebrew/bin" 2>&1 | head
+          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ANALYTICS=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_ENV_HINTS=1
           eval "$("$HOME/homebrew/bin/brew" shellenv)"
-          echo "HOMEBREW_PREFIX=$HOMEBREW_PREFIX"
-          brew --version 2>&1
+          echo "HOMEBREW_PREFIX=$HOMEBREW_PREFIX"; brew --version 2>&1
           echo "== try install zstd =="
-          time brew install zstd 2>&1 | tail -25
-          echo "zstd rc=$?"; command -v zstd; zstd --version 2>&1
+          time brew install zstd 2>&1 | tail -30
+          command -v zstd; zstd --version 2>&1
           echo "== try install cmake =="
-          time brew install cmake 2>&1 | tail -15
-          echo "cmake rc=$?"; command -v cmake; cmake --version 2>&1 | head -1
-          echo "== rustup-init =="
-          curl -sSf --max-time 30 https://sh.rustup.rs -o "$RUNNER_TEMP/rustup-init.sh"; echo "rustup script rc=$? size=$(wc -c < "$RUNNER_TEMP/rustup-init.sh")"
-          echo "== gnu tools =="
-          for t in make gcc cc bison flex m4 perl; do printf "%s: " "$t"; command -v "$t" || echo missing; done
+          time brew install cmake 2>&1 | tail -20
+          command -v cmake; cmake --version 2>&1 | head -1
