@@ -11,19 +11,15 @@ jobs:
       - name: Probe runner environment
         run: |
           set +e
-          echo "== id/HOME =="; id; echo "HOME=$HOME"; pwd
-          echo "== sw_vers =="; sw_vers
-          echo "== xcode-select =="; xcode-select -p
-          echo "== Applications =="; ls /Applications
-          echo "== sudo =="; sudo -n true 2>&1; echo "sudo rc=$?"
-          echo "== /opt =="; ls -la /opt 2>&1
-          echo "== brew locations =="; ls -la /opt/homebrew/bin/brew /usr/local/bin/brew 2>&1
-          echo "== writable /opt/homebrew? =="; mkdir -p /opt/homebrew 2>&1; echo "mkdir rc=$?"; [ -w /opt/homebrew ] && echo writable || echo not-writable
-          echo "== writable /usr/local? =="; [ -w /usr/local ] && echo writable || echo not-writable
-          echo "== tools =="; for t in brew cmake ninja python3 python3.13 git curl tar xz zstd dtc make clang rustup cargo go node; do printf "%s: " "$t"; command -v "$t" || echo missing; done
-          echo "== python =="; /usr/bin/python3 --version 2>&1; ls /Library/Frameworks/Python.framework/Versions 2>&1 | head
-          echo "== disk =="; df -h / /System/Volumes/Data 2>&1 | tail -3
-          echo "== mem/cpu =="; sysctl -n hw.memsize hw.ncpu machdep.cpu.brand_string 2>&1
-          echo "== network =="; curl -sS -o /dev/null -w "raw.githubusercontent %{http_code}\n" --max-time 15 https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh
-          curl -sS -o /dev/null -w "formulae.brew.sh %{http_code}\n" --max-time 15 https://formulae.brew.sh/api/analytics/install/365d.json
-          echo "== env =="; env | grep -E "^(PATH|HOME|USER|RUNNER|GITHUB_WORKSPACE|TMPDIR)=" 
+          echo "== PATH =="; echo "$PATH"
+          echo "== /opt/offstage =="; ls -laR /opt/offstage 2>&1 | head -60
+          echo "== /usr/local =="; ls -la /usr/local; ls -la /usr/local/bin 2>&1 | head -60
+          echo "== home =="; ls -la "$HOME" 2>&1 | head -40
+          echo "== shell init =="; for f in /etc/zprofile /etc/profile /etc/paths /etc/paths.d/* "$HOME/.zprofile" "$HOME/.zshrc" "$HOME/.profile" "$HOME/.bash_profile"; do [ -f "$f" ] && { echo "--- $f"; cat "$f"; }; done 2>&1 | head -80
+          echo "== find brew/rustup/cmake anywhere shallow =="; find /opt /usr/local /Applications /Library -maxdepth 4 \( -name brew -o -name rustup -o -name cmake -o -name ninja -o -name zstd \) 2>/dev/null | head -20
+          echo "== xcode toolchain =="; ls /Applications/Xcode-27.2.0-Release.Candidate.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin | tr '\n' ' ' | head -c 3000; echo
+          echo "== xcrun sdk =="; xcodebuild -version; xcrun --sdk iphoneos --show-sdk-version 2>&1; xcrun --sdk macosx --show-sdk-version 2>&1
+          echo "== cargo =="; ls -la /usr/local/bin/cargo /usr/local/bin/node /usr/local/bin/rustc 2>&1; /usr/local/bin/cargo --version 2>&1; /usr/local/bin/node --version 2>&1
+          echo "== network tests =="
+          for u in https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com https://cmake.org https://www.zlib.net; do curl -sS -o /dev/null -w "%{http_code} $u\n" --max-time 15 "$u"; done
+          echo "== sudo -l =="; sudo -n -l 2>&1 | head -5
