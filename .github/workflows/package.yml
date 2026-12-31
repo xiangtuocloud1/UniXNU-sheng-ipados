@@ -261,6 +261,17 @@ jobs:
           fi
           rustup toolchain install "$RUST_CHANNEL" --profile minimal --component rust-src
           rustup default "$RUST_CHANNEL"
+          # Homebrew rustup is keg-only and does not populate ~/.cargo/bin shims.
+          # Create rustup proxy links there and expose llvm-objcopy on PATH for
+          # the NativeMetal host checks without putting brew llvm's clang on PATH.
+          for name in cargo rustc rustdoc; do
+            ln -sf "$HOME/homebrew/opt/rustup/bin/rustup" "$HOME/.cargo/bin/$name"
+          done
+          ln -sf "$HOME/homebrew/opt/rustup/bin/rustup" "$HOME/.cargo/bin/rustup"
+          ln -sf "$LLVM_PREFIX/bin/llvm-objcopy" "$HOME/.cargo/bin/llvm-objcopy"
+          "$HOME/.cargo/bin/cargo" --version
+          "$HOME/.cargo/bin/rustc" --version
+          "$HOME/.cargo/bin/llvm-objcopy" --version
 
           # Fail fast, naming the tool, before building.
           ok=1
