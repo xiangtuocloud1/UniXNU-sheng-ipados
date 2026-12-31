@@ -203,7 +203,11 @@ jobs:
               XCODE_DEV="/Applications/Xcode.app/Contents/Developer"
             fi
           fi
-          [ -n "$XCODE_DEV" ] || { echo "No usable Xcode installation found under /Applications" >&2; exit 1; }
+          if [ -z "$XCODE_DEV" ]; then
+            XCODE_DEV=$(xcode-select -p 2>/dev/null || true)
+            echo "No Xcode in /Applications; using xcode-select path: $XCODE_DEV"
+          fi
+          [ -n "$XCODE_DEV" ] || { echo "No usable Xcode installation found" >&2; ls -la /Applications/ >&2 || true; exit 1; }
           echo "DEVELOPER_DIR=$XCODE_DEV" >> "$GITHUB_ENV"
           DEVELOPER_DIR="$XCODE_DEV" xcodebuild -version
           DEVELOPER_DIR="$XCODE_DEV" xcrun --sdk iphoneos --show-sdk-version
