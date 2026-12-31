@@ -6,20 +6,23 @@ permissions:
 jobs:
   probe:
     runs-on: offstage-macos
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - name: Probe runner environment
+      - name: Test user-prefix Homebrew
         run: |
           set +e
-          echo "== PATH =="; echo "$PATH"
-          echo "== /opt/offstage =="; ls -laR /opt/offstage 2>&1 | head -60
-          echo "== /usr/local =="; ls -la /usr/local; ls -la /usr/local/bin 2>&1 | head -60
-          echo "== home =="; ls -la "$HOME" 2>&1 | head -40
-          echo "== shell init =="; for f in /etc/zprofile /etc/profile /etc/paths /etc/paths.d/* "$HOME/.zprofile" "$HOME/.zshrc" "$HOME/.profile" "$HOME/.bash_profile"; do [ -f "$f" ] && { echo "--- $f"; cat "$f"; }; done 2>&1 | head -80
-          echo "== find brew/rustup/cmake anywhere shallow =="; find /opt /usr/local /Applications /Library -maxdepth 4 \( -name brew -o -name rustup -o -name cmake -o -name ninja -o -name zstd \) 2>/dev/null | head -20
-          echo "== xcode toolchain =="; ls /Applications/Xcode-27.2.0-Release.Candidate.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin | tr '\n' ' ' | head -c 3000; echo
-          echo "== xcrun sdk =="; xcodebuild -version; xcrun --sdk iphoneos --show-sdk-version 2>&1; xcrun --sdk macosx --show-sdk-version 2>&1
-          echo "== cargo =="; ls -la /usr/local/bin/cargo /usr/local/bin/node /usr/local/bin/rustc 2>&1; /usr/local/bin/cargo --version 2>&1; /usr/local/bin/node --version 2>&1
-          echo "== network tests =="
-          for u in https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com https://cmake.org https://www.zlib.net; do curl -sS -o /dev/null -w "%{http_code} $u\n" --max-time 15 "$u"; done
-          echo "== sudo -l =="; sudo -n -l 2>&1 | head -5
+          time git clone --depth=1 --branch stable https://github.com/Homebrew/brew "$HOME/homebrew" 2>&1 | tail -5
+          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ANALYTICS=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+          eval "$("$HOME/homebrew/bin/brew" shellenv)"
+          echo "HOMEBREW_PREFIX=$HOMEBREW_PREFIX"
+          brew --version 2>&1
+          echo "== try install zstd =="
+          time brew install zstd 2>&1 | tail -25
+          echo "zstd rc=$?"; command -v zstd; zstd --version 2>&1
+          echo "== try install cmake =="
+          time brew install cmake 2>&1 | tail -15
+          echo "cmake rc=$?"; command -v cmake; cmake --version 2>&1 | head -1
+          echo "== rustup-init =="
+          curl -sSf --max-time 30 https://sh.rustup.rs -o "$RUNNER_TEMP/rustup-init.sh"; echo "rustup script rc=$? size=$(wc -c < "$RUNNER_TEMP/rustup-init.sh")"
+          echo "== gnu tools =="
+          for t in make gcc cc bison flex m4 perl; do printf "%s: " "$t"; command -v "$t" || echo missing; done
